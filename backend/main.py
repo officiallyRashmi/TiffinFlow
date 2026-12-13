@@ -4,9 +4,13 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from datetime import datetime, time
 from zoneinfo import ZoneInfo
-from database import get_connection
+from database import get_connection, create_table
 
 app = FastAPI(title="TiffinFlow API")
+
+@app.on_event("startup")
+def startup():
+    create_table()
 
 
 app.add_middleware(
