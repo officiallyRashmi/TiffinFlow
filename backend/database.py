@@ -1,7 +1,9 @@
 
 import sqlite3
 
-DATABASE_NAME = "tiffinflow.db"
+from pathlib import Path
+
+DATABASE_NAME = str(Path(__file__).resolve().parent / "tiffinflow.db")
 
 def get_connection():
     connection = sqlite3.connect(DATABASE_NAME)
