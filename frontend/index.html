@@ -1,0 +1,148 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TiffinFlow - Office Lunch Orders</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f3f4f6;
+            margin: 0;
+            padding: 40px;
+        }
+
+        .container {
+            max-width: 450px;
+            margin: auto;
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #2563eb;
+        }
+
+        label {
+            display: block;
+            margin-top: 15px;
+            font-weight: bold;
+        }
+
+        input, select, button {
+            width: 100%;
+            padding: 11px;
+            margin-top: 7px;
+            box-sizing: border-box;
+        }
+
+        button {
+            margin-top: 22px;
+            background: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        #message {
+            margin-top: 15px;
+            text-align: center;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+
+        <h1>TiffinFlow</h1>
+        <p>Office Lunch Order Form</p>
+
+        <form id="orderForm">
+
+            <label>Office Name</label>
+            <input type="text" id="office_name" required>
+
+            <label>Select Kitchen</label>
+            <select id="kitchen">
+                <option value="Kitchen 1">Kitchen 1</option>
+                <option value="Kitchen 2">Kitchen 2</option>
+                <option value="Kitchen 3">Kitchen 3</option>
+            </select>
+
+            <label>Veg Quantity</label>
+            <input type="number" id="veg_quantity" min="0" value="0" required>
+
+            <label>Non-Veg Quantity</label>
+            <input type="number" id="nonveg_quantity" min="0" value="0" required>
+
+            <button type="submit">Place Order</button>
+
+        </form>
+
+        <p id="message"></p>
+
+    </div>
+
+</body>
+</html>
+
+
+
+<script>
+    const orderForm = document.getElementById("orderForm");
+
+    orderForm.addEventListener("submit", async function(event) {
+
+        event.preventDefault();
+
+        const orderData = {
+            office_name: document.getElementById("office_name").value,
+            kitchen: document.getElementById("kitchen").value,
+            veg_quantity: Number(document.getElementById("veg_quantity").value),
+            nonveg_quantity: Number(document.getElementById("nonveg_quantity").value)
+        };
+
+        try {
+            const response = await fetch("http://127.0.0.1:8000/orders", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(orderData)
+            });
+
+            const result = await response.json();
+
+            if (response.ok) {
+                document.getElementById("message").innerText =
+                    result.message + " Order time: " + result.order_time;
+
+                orderForm.reset();
+            } else {
+    let errorMessage = result.detail;
+
+    if (Array.isArray(errorMessage)) {
+        errorMessage = errorMessage
+            .map(error => error.msg)
+            .join(", ");
+    }
+
+    document.getElementById("message").innerText =
+        errorMessage || "Order failed!";
+            }
+        } catch (error) {
+            document.getElementById("message").innerText =
+                "Cannot connect to the server. Please try again.";
+
+        } 
+
+    });
+</script>
+</body>
+</html>
