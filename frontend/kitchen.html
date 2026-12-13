@@ -283,8 +283,8 @@ async function loadDashboard() {
 
     try {
         const [totalsResponse, ordersResponse] = await Promise.all([
-            fetch("http://127.0.0.1:8000/kitchen-totals"),
-            fetch("http://127.0.0.1:8000/orders")
+            fetch("https://tiffinflow-e770.onrender.com/kitchen-totals"),
+            fetch("https://tiffinflow-e770.onrender.com/orders")
         ]);
 
         if (!totalsResponse.ok || !ordersResponse.ok) {
