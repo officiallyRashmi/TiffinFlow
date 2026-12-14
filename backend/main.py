@@ -16,13 +16,13 @@ def startup():
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
-        "https://tiffinflow-t4m6.netlify.app"
+        "https://tiffinflow-t4m6.netlify.app",
+        "https://YOUR-ACTUAL-NETLIFY-DOMAIN.netlify.app"
     ],
     allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
 @app.get("/")
 def home():
     return {"message": "Welcome to TiffinFlow!"}
