@@ -22,10 +22,19 @@ def create_table():
             kitchen TEXT NOT NULL,
             veg_quantity INTEGER DEFAULT 0,
             nonveg_quantity INTEGER DEFAULT 0,
+
             order_time TEXT NOT NULL,
             status TEXT NOT NULL
         )
     """)
+    cursor.execute("PRAGMA table_info(orders)")
+    columns = [row[1] for row in cursor.fetchall()]
+
+    if "jain_quantity" not in columns:
+        cursor.execute("""
+            ALTER TABLE orders
+            ADD COLUMN jain_quantity INTEGER NOT NULL DEFAULT 0
+        """)
 
     connection.commit()
     connection.close()

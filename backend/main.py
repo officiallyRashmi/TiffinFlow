@@ -12,14 +12,12 @@ app = FastAPI(title="TiffinFlow API")
 def startup():
     create_table()
 
-
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
-        "https://tiffinflow-t4m6.netlify.app",
-        "https://YOUR-ACTUAL-NETLIFY-DOMAIN.netlify.app"
+        "https://tiffinflow-t4m6.netlify.app"
     ],
-    allow_credentials=False,
+    allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -52,6 +50,7 @@ def get_kitchen_totals():
             kitchen,
             SUM(veg_quantity) AS total_veg,
             SUM(nonveg_quantity) AS total_nonveg
+            SUM(COALESCE(jain_quantity, 0)) AS total_jain
         FROM orders
         WHERE status = 'Accepted'
         GROUP BY kitchen
@@ -69,6 +68,7 @@ class Order(BaseModel):
     kitchen: str
     veg_quantity: int = Field(ge=0)
     nonveg_quantity: int = Field(ge=0)
+    jain_quantity: int = Field(ge=0)
 
 def determine_order_status(current_time):
     if current_time <= time(10, 0):
@@ -100,13 +100,14 @@ def place_order(order: Order):
     cursor.execute("""
         INSERT INTO orders
         (office_name, kitchen, veg_quantity,
-         nonveg_quantity, order_time, status)
+         nonveg_quantity, jain_quantity, order_time, status)
         VALUES (?, ?, ?, ?, ?, ?)
     """, (
         order.office_name,
         order.kitchen,
         order.veg_quantity,
         order.nonveg_quantity,
+        order.jain_quantity,
         order_time,
         status
     ))

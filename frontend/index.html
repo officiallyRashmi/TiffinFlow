@@ -49,6 +49,10 @@
             cursor: pointer;
         }
 
+        button:hover {
+            background: #1d4ed8;
+        }
+
         #message {
             margin-top: 15px;
             text-align: center;
@@ -69,22 +73,37 @@
             <input type="text" id="office_name" required>
 
             <label>Select Kitchen</label>
-            <select id="kitchen">
+            <select id="kitchen" required>
                 <option value="Kitchen 1">Kitchen 1</option>
                 <option value="Kitchen 2">Kitchen 2</option>
-                
-
-
             </select>
 
             <label>Veg Quantity</label>
-            <input type="number" id="veg_quantity" min="0" value="0" required>
+            <input
+                type="number"
+                id="veg_quantity"
+                min="0"
+                value="0"
+                required
+            >
 
             <label>Non-Veg Quantity</label>
-            <input type="number" id="nonveg_quantity" min="0" value="0" required>
+            <input
+                type="number"
+                id="nonveg_quantity"
+                min="0"
+                value="0"
+                required
+            >
 
             <label>Jain Quantity</label>
-            <input type="number" id="jain_quantity" min="0" value="0" required>
+            <input
+                type="number"
+                id="jain_quantity"
+                min="0"
+                value="0"
+                required
+            >
 
             <button type="submit">Place Order</button>
 
@@ -94,60 +113,77 @@
 
     </div>
 
-</body>
-</html>
+    <script>
 
+        const orderForm = document.getElementById("orderForm");
 
+        orderForm.addEventListener("submit", async function(event) {
 
-<script>
-    const orderForm = document.getElementById("orderForm");
+            event.preventDefault();
 
-    orderForm.addEventListener("submit", async function(event) {
+            const orderData = {
+                office_name: document.getElementById("office_name").value,
+                kitchen: document.getElementById("kitchen").value,
+                veg_quantity: Number(document.getElementById("veg_quantity").value),
+                nonveg_quantity: Number(document.getElementById("nonveg_quantity").value),
+                jain_quantity: Number(document.getElementById("jain_quantity").value)
+            };
 
-        event.preventDefault();
+            const message = document.getElementById("message");
 
-        const orderData = {
-            office_name: document.getElementById("office_name").value,
-            kitchen: document.getElementById("kitchen").value,
-            veg_quantity: Number(document.getElementById("veg_quantity").value),
-            nonveg_quantity: Number(document.getElementById("nonveg_quantity").value)
-        };
+            try {
 
-        try {
-            const response = await fetch("https://tiffinflow-e770.onrender.com/orders", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify(orderData)
-            });
+                message.innerText = "Submitting order...";
 
-            const result = await response.json();
+                const response = await fetch(
+                    "https://tiffinflow-e770.onrender.com/orders",
+                    {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify(orderData)
+                    }
+                );
 
-            if (response.ok) {
-                document.getElementById("message").innerText =
-                    result.message + " Order time: " + result.order_time;
+                const result = await response.json();
 
-                orderForm.reset();
-            } else {
-    let errorMessage = result.detail;
+                if (response.ok) {
 
-    if (Array.isArray(errorMessage)) {
-        errorMessage = errorMessage
-            .map(error => error.msg)
-            .join(", ");
-    }
+                    message.innerText =
+                        result.message +
+                        " Order time: " +
+                        result.order_time;
 
-    document.getElementById("message").innerText =
-        errorMessage || "Order failed!";
+                    orderForm.reset();
+
+                } else {
+
+                    let errorMessage = result.detail;
+
+                    if (Array.isArray(errorMessage)) {
+                        errorMessage = errorMessage
+                            .map(error => error.msg)
+                            .join(", ");
+                    }
+
+                    message.innerText =
+                        errorMessage || "Order failed!";
+
+                }
+
+            } catch (error) {
+
+                message.innerText =
+                    "Cannot connect to the server. Please try again.";
+
+                console.error(error);
+
             }
-        } catch (error) {
-            document.getElementById("message").innerText =
-                "Cannot connect to the server. Please try again.";
 
-        } 
+        });
 
-    });
-</script>
+    </script>
+
 </body>
 </html>
