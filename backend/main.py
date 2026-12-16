@@ -8,9 +8,11 @@ from database import get_connection, create_table
 
 app = FastAPI(title="TiffinFlow API")
 
+
 @app.on_event("startup")
 def startup():
     create_table()
+
 
 app.add_middleware(
     CORSMiddleware,
@@ -21,6 +23,8 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
 @app.get("/")
 def home():
     return {"message": "Welcome to TiffinFlow!"}
@@ -31,7 +35,7 @@ def get_orders():
     connection = get_connection()
     cursor = connection.cursor()
 
-    cursor.execute("SELECT * FROM orders")
+    cursor.execute("SELECT * FROM orders ORDER BY rowid DESC")
 
     orders = cursor.fetchall()
 
@@ -49,8 +53,13 @@ def get_kitchen_totals():
         SELECT
             kitchen,
             SUM(veg_quantity) AS total_veg,
-            SUM(nonveg_quantity) AS total_nonveg
-            SUM(COALESCE(jain_quantity, 0)) AS total_jain
+            SUM(nonveg_quantity) AS total_nonveg,
+            SUM(COALESCE(jain_quantity, 0)) AS total_jain,
+            SUM(
+                veg_quantity +
+                nonveg_quantity +
+                COALESCE(jain_quantity, 0)
+            ) AS total_boxes
         FROM orders
         WHERE status = 'Accepted'
         GROUP BY kitchen
@@ -68,7 +77,8 @@ class Order(BaseModel):
     kitchen: str
     veg_quantity: int = Field(ge=0)
     nonveg_quantity: int = Field(ge=0)
-    jain_quantity: int = Field(ge=0)
+    jain_quantity: int = Field(default=0, ge=0)
+
 
 def determine_order_status(current_time):
     if current_time <= time(10, 0):
@@ -79,7 +89,11 @@ def determine_order_status(current_time):
 @app.post("/orders")
 def place_order(order: Order):
 
-    if order.veg_quantity == 0 and order.nonveg_quantity == 0:
+    if (
+        order.veg_quantity == 0
+        and order.nonveg_quantity == 0
+        and order.jain_quantity == 0
+    ):
         raise HTTPException(
             status_code=400,
             detail="Please order at least one lunch box."
@@ -88,36 +102,57 @@ def place_order(order: Order):
     connection = get_connection()
     cursor = connection.cursor()
 
-    now = datetime.now(ZoneInfo("Asia/Kolkata"))
-    order_time = now.strftime("%H:%M")
-    status = determine_order_status(now.time().replace(tzinfo=None))
+    try:
+        now = datetime.now(ZoneInfo("Asia/Kolkata"))
+        order_time = now.strftime("%H:%M")
 
-    if status == "Accepted":
-        message = "Order placed successfully!"
-    else:
-        message = "Order rejected. The 10 AM cutoff has passed."
+        status = determine_order_status(
+            now.time().replace(tzinfo=None)
+        )
 
-    cursor.execute("""
-        INSERT INTO orders
-        (office_name, kitchen, veg_quantity,
-         nonveg_quantity, jain_quantity, order_time, status)
-        VALUES (?, ?, ?, ?, ?, ?)
-    """, (
-        order.office_name,
-        order.kitchen,
-        order.veg_quantity,
-        order.nonveg_quantity,
-        order.jain_quantity,
-        order_time,
-        status
-    ))
+        if status == "Accepted":
+            message = "Order placed successfully!"
+        else:
+            message = "Order rejected. The 10 AM cutoff has passed."
 
-    connection.commit()
-    connection.close()
+        cursor.execute("""
+            INSERT INTO orders
+            (
+                office_name,
+                kitchen,
+                veg_quantity,
+                nonveg_quantity,
+                jain_quantity,
+                order_time,
+                status
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+        """, (
+            order.office_name,
+            order.kitchen,
+            order.veg_quantity,
+            order.nonveg_quantity,
+            order.jain_quantity,
+            order_time,
+            status
+        ))
 
-    return {
-        "message": message,
-        "office_name": order.office_name,
-        "order_time": order_time,
-        "status": status
-    }
+        connection.commit()
+
+        return {
+            "message": message,
+            "office_name": order.office_name,
+            "order_time": order_time,
+            "status": status,
+            "veg_quantity": order.veg_quantity,
+            "nonveg_quantity": order.nonveg_quantity,
+            "jain_quantity": order.jain_quantity,
+            "total_boxes": (
+                order.veg_quantity +
+                order.nonveg_quantity +
+                order.jain_quantity
+            )
+        }
+
+    finally:
+        connection.close()
